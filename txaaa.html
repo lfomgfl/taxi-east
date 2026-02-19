@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تكسي واسط - تجربة ويب</title>
+<style>
+body {
+  font-family: 'Arial', sans-serif;
+  background: linear-gradient(to bottom, #007bff, #00aaff);
+  color: #000;
+  margin: 0;
+  padding: 0;
+}
+.container {
+  max-width: 500px;
+  margin: 20px auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+h1, h2 {
+  text-align: center;
+  color: #007bff;
+}
+button {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+  border-radius: 10px;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+button.user { background-color: #00aaff; color: white; }
+button.driver { background-color: #007bff; color: white; }
+button.emergency { background-color: red; color: white; }
+input, select {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0 15px 0;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+}
+#rides, #chat {
+  max-height: 150px;
+  overflow-y: auto;
+  border: 1px solid #007bff;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 15px;
+}
+.message { margin:5px 0; }
+</style>
+</head>
+<body>
+
+<div class="container" id="roleSelection">
+  <h1>🚖 تكسي واسط</h1>
+  <button class="user" onclick="selectRole('user')">مستخدم</button>
+  <button class="driver" onclick="selectRole('driver')">سائق</button>
+</div>
+
+<div class="container" id="userScreen" style="display:none;">
+  <h2>واجهة المستخدم</h2>
+  <input type="text" id="pickup" placeholder="موقعك الحالي">
+  <input type="text" id="destination" placeholder="وجهتك">
+  <select id="carType">
+    <option value="عادي">عادي</option>
+    <option value="فخمة">فخمة</option>
+    <option value="صغير">صغير</option>
+  </select>
+  <button onclick="requestRide()">طلب سيارة</button>
+  <h3>سجل الرحلات</h3>
+  <div id="rides"></div>
+  <h3>الدردشة</h3>
+  <div id="chat"></div>
+  <input type="text" id="chatInput" placeholder="اكتب رسالة">
+  <button onclick="sendMessage()">إرسال</button>
+</div>
+
+<div class="container" id="driverScreen" style="display:none;">
+  <h2>واجهة السائق</h2>
+  <button onclick="toggleOnline()" id="onlineBtn">غير متاح</button>
+  <h3>الطلبات المستلمة</h3>
+  <div id="ridesDriver"></div>
+  <h3>الرحلات المكتملة</h3>
+  <div id="completedRides"></div>
+  <h3>الدردشة</h3>
+  <div id="chatDriver"></div>
+  <input type="text" id="chatInputDriver" placeholder="اكتب رسالة">
+  <button onclick="sendMessageDriver()">إرسال</button>
+  <button class="emergency" onclick="emergencyAlert()">🚨 زر الطوارئ</button>
+</div>
+
+<script>
+let role = '';
+let ridesList = [];
+let completedList = [];
+let chatMessages = [];
+
+function selectRole(r) {
+  role = r;
+  document.getElementById('roleSelection').style.display='none';
+  if(r=='user') document.getElementById('userScreen').style.display='block';
+  else document.getElementById('driverScreen').style.display='block';
+}
+
+function requestRide() {
+  let pickup = document.getElementById('pickup').value;
+  let dest = document.getElementById('destination').value;
+  let car = document.getElementById('carType').value;
+  if(!pickup || !dest) { alert('اكمل البيانات'); return; }
+  let price = car=='فخمة'?20000:car=='صغير'?8000:12000;
+  let ride = `${pickup} → ${dest} | ${car} | ${price} IQD`;
+  ridesList.push(ride);
+  updateRides();
+  alert(`تم إرسال الطلب 🚖 السعر: ${price}`);
+}
+
+function updateRides() {
+  let html = ridesList.map(r=>`<div>${r}</div>`).join('');
+  document.getElementById('rides').innerHTML = html;
+  let driverHtml = ridesList.map((r,i)=>`<div>${r} <button onclick="completeRide(${i})">اكتمال</button></div>`).join('');
+  document.getElementById('ridesDriver').innerHTML = driverHtml;
+}
+
+function completeRide(i) {
+  completedList.push(ridesList[i]);
+  ridesList.splice(i,1);
+  updateRides();
+  document.getElementById('completedRides').innerHTML = completedList.map(r=>`<div>${r}</div>`).join('');
+}
+
+function sendMessage() {
+  let msg = document.getElementById('chatInput').value;
+  if(!msg) return;
+  chatMessages.push(`أنت: ${msg}`);
+  document.getElementById('chat').innerHTML = chatMessages.map(m=>`<div class="message">${m}</div>`).join('');
+  document.getElementById('chatInput').value='';
+}
+
+function sendMessageDriver() {
+  let msg = document.getElementById('chatInputDriver').value;
+  if(!msg) return;
+  chatMessages.push(`سائق: ${msg}`);
+  document.getElementById('chatDriver').innerHTML = chatMessages.map(m=>`<div class="message">${m}</div>`).join('');
+  document.getElementById('chatInputDriver').value='';
+}
+
+function toggleOnline() {
+  let btn = document.getElementById('onlineBtn');
+  if(btn.innerText=='غير متاح') btn.innerText='متاح 🚖';
+  else btn.innerText='غير متاح';
+}
+
+function emergencyAlert() {
+  alert('🚨 حالة الطوارئ مفعل 🚨');
+}
+</script>
+
+</body>
+</html>
